@@ -88,7 +88,7 @@ Feature: Tainting
   Scenario Outline: A row the database gives is no taint source
     Given I have the following code
       """
-      function em(): \Doctrine\ORM\EntityManagerInterface {
+      function query(): \Doctrine\ORM\Query {
         throw new \RuntimeException();
       }
 
@@ -101,4 +101,4 @@ Feature: Tainting
     | connection()->fetchOne('SELECT name FROM users')                                  |
     | (connection()->fetchAllAssociative('SELECT name FROM users')[0] ?? [])['name']    |
     | connection()->executeQuery('SELECT name FROM users')->fetchOne()                  |
-    | em()->createQuery('SELECT u.name FROM User u')->getSingleScalarResult()           |
+    | query()->getSingleScalarResult()                                                  |

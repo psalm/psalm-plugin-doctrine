@@ -3,8 +3,8 @@
 namespace Doctrine\ORM;
 
 /**
- * @template TKey as array-key
- * @template TValue
+ * @template TKey as array-key = array-key
+ * @template TValue = mixed
  */
 class Query extends AbstractQuery
 {
