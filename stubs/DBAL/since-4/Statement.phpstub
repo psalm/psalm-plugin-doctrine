@@ -2,6 +2,8 @@
 // phpcs:ignoreFile
 namespace Doctrine\DBAL;
 
+use Doctrine\DBAL\Types\Type;
+
 /**
  * What a prepared statement of doctrine/dbal 4 stores and reads.
  */
@@ -13,7 +15,7 @@ class Statement
     public function bindValue(
         string|int $param,
         mixed $value,
-        ParameterType $type = ParameterType::STRING,
+        string|ParameterType|Type $type = ParameterType::STRING,
     ): void {}
 
     /**

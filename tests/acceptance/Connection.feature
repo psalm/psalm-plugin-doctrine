@@ -98,3 +98,31 @@ Feature: Connection
       | Type            | Message                                                                                 |
       | InvalidArgument | /Argument 3 of .*Connection::fetchOne expects .*, but array{a: float\(1\.5\)} provided/ |
     And I see no other errors
+
+  @Statement::bindValue
+  Scenario Outline: Binding a value with a parameter type, a type name or a type instance
+    Given I have the "doctrine/dbal" package satisfying the ">= 4.0"
+    And I have the following code
+      """
+      connection()->prepare('SELECT a FROM t WHERE a = :a')->bindValue('a', 1, <type>);
+      """
+    When I run Psalm
+    Then I see no errors
+  Examples:
+    | type                   |
+    | ParameterType::INTEGER |
+    | 'integer'              |
+    | type()                 |
+
+  @Statement::bindValue
+  Scenario: Binding a value with an invalid type
+    Given I have the "doctrine/dbal" package satisfying the ">= 4.0"
+    And I have the following code
+      """
+      connection()->prepare('SELECT a FROM t WHERE a = :a')->bindValue('a', 1, 1.5);
+      """
+    When I run Psalm
+    Then I see these errors
+      | Type                  | Message                                                                       |
+      | InvalidScalarArgument | /Argument 3 of .*Statement::bindValue expects .*, but float\(1\.5\) provided/ |
+    And I see no other errors
