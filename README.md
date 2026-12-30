@@ -18,7 +18,7 @@ composer test
 
 Ecosystem diff
 
-A pull request that changes `src/`, `stubs/`, `composer.json` or the workflow of the check runs [psalm/ecosystem-diff](https://github.com/psalm/ecosystem-diff): Psalm analyses the real projects of the `default` group in `tests/ecosystem/apps.yml` with the plugin of the base and of the head. One comment sums up the issues that were added, removed and changed, for a pull request from a fork the job summary does. A difference never fails the pull request, so read samples and decide whether each change is intended.
+A pull request that changes `src/`, `stubs/`, `composer.json` or the workflow of the check runs [psalm/ecosystem-diff](https://github.com/psalm/ecosystem-diff): Psalm analyses the real projects of the `default` group in `tests/ecosystem/apps.yml` with the plugin of the base and of the head. One comment sums up the issues that were added, removed and changed. A difference never fails the pull request, so read samples and decide whether each change is intended.
 
 A member, owner or collaborator can run more projects with a comment: `/ecosystem-diff` also adds the projects that fit the changed files, `/ecosystem-diff dbal ilios` adds the group `dbal` and the project `ilios` instead, and `/ecosystem-diff help` lists all names.
 
