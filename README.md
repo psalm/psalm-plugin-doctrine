@@ -1,5 +1,17 @@
-[![Build Status](https://travis-ci.com/weirdan/doctrine-psalm-plugin.svg?branch=master)](https://travis-ci.com/weirdan/doctrine-psalm-plugin)
-# doctrine-psalm-plugin
+<p align="center">
+  <a href="https://psalm.dev"><img src="https://raw.githubusercontent.com/psalm/psalm.dev/master/assets/images/logo.svg" alt="Psalm" height="64" align="middle"></a>
+  &nbsp;&nbsp;&nbsp;
+  <a href="https://www.doctrine-project.org"><img src="https://www.doctrine-project.org/logos/doctrine-logo.svg" alt="Doctrine" height="64" align="middle"></a>
+</p>
+
+<h1 align="center">Doctrine plugin for Psalm</h1>
+
+<p align="center">
+  <a href="https://packagist.org/packages/weirdan/doctrine-psalm-plugin"><img src="https://img.shields.io/packagist/v/weirdan/doctrine-psalm-plugin.svg" alt="Packagist version"></a>
+  <a href="https://packagist.org/packages/weirdan/doctrine-psalm-plugin"><img src="https://img.shields.io/packagist/dt/weirdan/doctrine-psalm-plugin.svg" alt="Packagist downloads"></a>
+  <a href="https://shepherd.dev/github/psalm/psalm-plugin-doctrine"><img src="https://shepherd.dev/github/psalm/psalm-plugin-doctrine/coverage.svg" alt="Type coverage"></a>
+  <a href="https://github.com/psalm/psalm-plugin-doctrine/actions/workflows/ci.yml?query=branch%3A2.x"><img src="https://github.com/psalm/psalm-plugin-doctrine/actions/workflows/ci.yml/badge.svg?branch=2.x" alt="CI"></a>
+</p>
 
 A Doctrine plugin for [Psalm](https://github.com/vimeo/psalm) (requires Psalm v4|v5).
 
