@@ -101,7 +101,7 @@ Feature: EntityManager
   Scenario: Can extend EntityManager
     Given I have the following code
       """
-      /** @psalm-suppress InvalidExtendClass doctrine/orm 3 marks it as final */
+      /** @psalm-suppress InvalidExtendClass newer versions of doctrine/orm mark it as final */
       final class MyManager extends EntityManager {}
       """
     When I run Psalm
