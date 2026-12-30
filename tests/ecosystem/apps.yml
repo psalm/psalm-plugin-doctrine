@@ -1,0 +1,135 @@
+# Real projects that the ecosystem diff analyses with the plugin of the base and of the head of a pull request.
+# Fields: https://github.com/psalm/ecosystem-diff#appsyml
+#
+# `default` runs on every pull request that changes the plugin. A project belongs there only while its job takes about
+# 2 minutes, and while `run --self-check`, repeated under load, never shows a difference.
+base_branch: 2.x
+php: "8.5"
+# Psalm itself requires `weirdan/doctrine-psalm-plugin`, so Composer has to see the checkout as a version that satisfies
+# it. The name of the branch does so for every release of 2.x.
+plugin_version: 2.x-dev
+# As many threads as the runners of GitHub have cores.
+psalm_args: --threads=4
+# Composer scripts of applications need npm, a database or a cache. The analysis needs none of them.
+before_install: composer config --unset scripts
+
+groups:
+  default: Runs on every pull request that changes the plugin
+  # A project of `large` is in no other group, so that no rule of `paths` starts it.
+  large: Slow or large, on request and before a release
+  dbal: Queries, results and statements of DBAL, also as taint sinks
+  dbal-3: DBAL before 4
+  orm-2: ORM before 3
+  repositories: Repositories and entity managers
+  query: Query builders and queries of the ORM
+  collections: Collections in entities
+  metadata: Class metadata
+  no-symfony: Without the Symfony framework
+
+# A bare `/ecosystem-diff` and a local run without `--apps` add these for the changed files. Every matching line applies.
+paths:
+  "src/Provider/*": collections
+  "stubs/DBAL/*": dbal
+  "stubs/DBAL/before-4/*": dbal-3
+  "stubs/ORM/before-3/*": orm-2
+  "stubs/Entity*": repositories
+  "stubs/Object*": repositories
+  "stubs/Query*": query
+  "stubs/Expr.phpstub": query
+  "stubs/Paginator.phpstub": query
+  "stubs/*Collection*": collections
+  "stubs/ExpressionBuilder.phpstub": collections
+  "stubs/ClassMetadata.phpstub": metadata
+
+apps:
+  - name: kimai
+    repo: https://github.com/kimai/kimai
+    ref: "727e36739ac2fa0f29fae8ea41c86ef3d684a44b"
+    groups: [default, orm-2, dbal-3, query, repositories]
+    why: "ORM 2 with DBAL 3: many query builders with andX() and orX(), generic repositories"
+
+  - name: packagist
+    repo: https://github.com/composer/packagist
+    ref: "133d97770c8ea21f6927c87101cba74bdc275e21"
+    groups: [default, dbal, query, repositories]
+    why: "ORM 3 with DBAL 4: the most getRepository() calls, and SQL that taint reaches"
+
+  - name: phplist-core
+    repo: https://github.com/phpList/core
+    ref: "f97b6272a09e6f69842da786884715eb1eace2e7"
+    groups: [default, dbal, dbal-3, query, repositories]
+    # PHPUnit 9 and 10 cannot be installed next to Psalm 7.
+    before_install: &without-phpunit composer config --unset scripts && composer remove --dev --no-update phpunit/phpunit
+    why: "ORM 3 with DBAL 3: repositories without type arguments, SQL that taint reaches"
+
+  - name: gedmo
+    repo: https://github.com/doctrine-extensions/DoctrineExtensions
+    ref: "d331cfca2ef170407a4fc210e4715fafbc5a344a"
+    groups: [default, metadata, query]
+    before_install: *without-phpunit
+    why: "a library that works on class metadata, the only one of `default` that reacts to those stubs"
+
+  - name: shlink
+    repo: https://github.com/shlinkio/shlink
+    ref: "010f4595f4eaaab8a0fa387edb812eea989b00da"
+    groups: [default, no-symfony]
+    dirs: ["module/Core/src", "module/Rest/src", "module/CLI/src"]
+    why: "ORM 3 with Persistence 3 and without a framework, small and clean, so every new issue is easy to read"
+
+  - name: forumify
+    repo: https://github.com/forumify/forumify-platform
+    ref: "ffd919839050a6775c027d5062a323bf74849a02"
+    groups: [default, collections]
+    why: "typed collections in entities, the clearest reaction to the stubs of collections"
+
+  - name: neos-flow
+    repo: https://github.com/neos/flow-development-collection
+    ref: "fe54c077e83591f311b67ba65f6456b3afc20710"
+    groups: [default, orm-2, dbal, dbal-3, metadata, no-symfony]
+    dirs: ["Neos.Flow/Classes", "Neos.Cache/Classes", "Neos.Utility.ObjectHandling/Classes"]
+    before_install: composer config --unset scripts && composer config --no-plugins allow-plugins.neos/composer-plugin false
+    why: "a framework of its own on ORM 2 and DBAL 3: SQL that taint reaches, ClassMetadataInfo"
+
+  - name: part-db
+    repo: https://github.com/Part-DB/Part-DB-server
+    ref: "3a2bb8b3d344b0708072a9f286d2a9579b1a74b2"
+    groups: [collections, repositories, query]
+    why: "Collections 2 with ORM 3: many collections in entities, getRepository()"
+
+  - name: ilios
+    repo: https://github.com/ilios/ilios
+    ref: "e667bcd4e3190aa6190d921511ae0560a708f0bb"
+    groups: [query, collections]
+    why: "the most ArrayCollection and andX() calls"
+
+  - name: contao
+    repo: https://github.com/contao/contao
+    ref: "d37f13cebd3ef253ec9bc55dcc5df1d5bde456e1"
+    groups: [dbal]
+    dirs: ["*-bundle/src", "loupe-bridge/src"]
+    # With more threads, one MixedAssignment comes and goes.
+    psalm_args: --threads=1
+    why: "Connection::fetch*() of DBAL 4 all over the code, SQL that taint reaches"
+
+  - name: omeka-s
+    repo: https://github.com/omeka/omeka-s
+    ref: "db98e5130d322add9503ea0ebb73690a88111d9b"
+    groups: [orm-2, dbal-3, no-symfony]
+    dirs: ["application/src"]
+    before_install: *without-phpunit
+    why: "Laminas with ORM 2 and DBAL 2, the oldest versions that install next to Psalm 7"
+
+  - name: mbin
+    repo: https://github.com/MbinOrg/mbin
+    ref: "0ce0c0ac04a4e7e12025f3fe547601f33618ea36"
+    groups: [large]
+    # With more threads, InvalidClassConstantType comes and goes.
+    psalm_args: --threads=1
+    why: "the most Statement::bindValue() calls"
+
+  - name: shopware
+    repo: https://github.com/shopware/shopware
+    ref: "dcc89771466485be5c57fabbd977d62873453062"
+    groups: [large]
+    before_install: composer config --unset scripts && composer remove --no-update shopware/conflicts
+    why: "the most uses of DBAL and the most tainted SQL"

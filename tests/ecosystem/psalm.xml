@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<!--
+    The config of every project of the ecosystem diff, copied into its root.
+    A project with another layout sets `dirs` in apps.yml. Taint analysis and dead code analysis are on by default in Psalm 7.
+
+    The bundled plugins of Psalm stay on (`loadLibraryPlugins`), which is its default: the Symfony plugin makes request
+    input a taint source. It needs no compiled container here, as no <containerXml> is set. Psalm does not load a plugin
+    again that is listed below.
+-->
+<psalm errorLevel="1" xmlns="https://getpsalm.org/schema/config">
+    <projectFiles allowMissingFiles="true">
+        <directory name="src" />
+        <ignoreFiles allowMissingFiles="true">
+            <directory name="vendor" />
+            <directory name="var" />
+            <file name="src/.preload.php" />
+            <!-- Not **/test: on macOS it also matches Test/, which can be shipped code. -->
+            <directory name="**/Tests" />
+            <directory name="**/tests" />
+            <directory name="src/Sylius/Bundle/*/test" />
+        </ignoreFiles>
+    </projectFiles>
+    <plugins>
+        <pluginClass class="Weirdan\DoctrinePsalmPlugin\Plugin" />
+    </plugins>
+</psalm>
