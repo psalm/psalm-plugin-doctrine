@@ -58,15 +58,19 @@ apps:
     repo: https://github.com/phpList/core
     ref: "f97b6272a09e6f69842da786884715eb1eace2e7"
     groups: [default, dbal, dbal-3, query, repositories]
-    # PHPUnit 9 and 10 cannot be installed next to Psalm 7.
-    before_install: &without-phpunit composer config --unset scripts && composer remove --dev --no-update phpunit/phpunit
+    # PHPUnit 9 and 10 cannot be installed next to Psalm 7. It also has a dependency in a Git repository: without a token
+    # the API of GitHub soon refuses, and Composer then wants an SSH key. So it clones over https.
+    before_install: &without-phpunit-and-api >-
+      composer config use-github-api false &&
+      composer config --unset scripts &&
+      composer remove --dev --no-update phpunit/phpunit
     why: "ORM 3 with DBAL 3: repositories without type arguments, SQL that taint reaches"
 
   - name: gedmo
     repo: https://github.com/doctrine-extensions/DoctrineExtensions
     ref: "d331cfca2ef170407a4fc210e4715fafbc5a344a"
     groups: [default, metadata, query]
-    before_install: *without-phpunit
+    before_install: composer config --unset scripts && composer remove --dev --no-update phpunit/phpunit
     why: "a library that works on class metadata, the only one of `default` that reacts to those stubs"
 
   - name: shlink
@@ -116,7 +120,7 @@ apps:
     ref: "db98e5130d322add9503ea0ebb73690a88111d9b"
     groups: [orm-2, dbal-3, no-symfony]
     dirs: ["application/src"]
-    before_install: *without-phpunit
+    before_install: *without-phpunit-and-api
     why: "Laminas with ORM 2 and DBAL 2, the oldest versions that install next to Psalm 7"
 
   - name: mbin
