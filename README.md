@@ -13,22 +13,26 @@
   <a href="https://github.com/psalm/psalm-plugin-doctrine/actions/workflows/ci.yml?query=branch%3A2.x"><img src="https://github.com/psalm/psalm-plugin-doctrine/actions/workflows/ci.yml/badge.svg?branch=2.x" alt="CI"></a>
 </p>
 
-A Doctrine plugin for [Psalm](https://github.com/vimeo/psalm) (requires Psalm v4|v5).
+A Doctrine plugin for [Psalm](https://github.com/vimeo/psalm) (requires Psalm 7.13 or newer and PHP 8.2 or newer).
 
-Installation:
+## Installation
+
+**Psalm 7.11 and newer:** nothing to install. The plugin ships with Psalm and is enabled automatically when your `composer.json` requires `doctrine/orm`, `doctrine/dbal`, `doctrine/collections` or `doctrine/persistence` (see [`loadLibraryPlugins`](https://psalm.dev/docs/running_psalm/configuration/#loadlibraryplugins)).
+
+**Psalm 7.10 and older:** Composer picks an older release of the plugin.
 
 ```console
 $ composer require --dev weirdan/doctrine-psalm-plugin
 $ vendor/bin/psalm-plugin enable weirdan/doctrine-psalm-plugin
 ```
 
-Testing
+## Testing
 
 ```
 composer test
 ```
 
-Ecosystem diff
+## Ecosystem diff
 
 A pull request that changes `src/`, `stubs/`, `composer.json` or the workflow of the check runs [psalm/ecosystem-diff](https://github.com/psalm/ecosystem-diff): Psalm analyses the real projects of the `default` group in `tests/ecosystem/apps.yml` with the plugin of the base and of the head. One comment sums up the issues that were added, removed and changed. A difference never fails the pull request, so read samples and decide whether each change is intended.
 
