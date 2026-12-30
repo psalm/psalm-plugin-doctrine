@@ -20,7 +20,7 @@ Feature: Paginator
            * @template T
            * @param class-string<T> $type
            * @return Paginator<T>
-           * @psalm-suppress InvalidReturnType
+           * @psalm-suppress DeprecatedClass, InvalidReturnType
            * @psalm-capabilities read-props
            */
           function paginate(string $type) {}

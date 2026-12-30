@@ -1,0 +1,182 @@
+# Real projects that the ecosystem diff analyses with the plugin of the base and of the head of a pull request.
+# Fields: https://github.com/psalm/ecosystem-diff#appsyml
+#
+# `default` runs on every pull request that changes the plugin. A project belongs there only while its job takes about
+# two minutes and `--self-check`, repeated under load, never shows a difference.
+base_branch: 2.x
+# Shlink, Ilios and Mbin require PHP 8.5. The others install on it with ignored platform requirements.
+php: "8.5"
+# Psalm itself requires this plugin, so Composer has to see the checkout as a version that satisfies it.
+plugin_version: 2.x-dev
+# As many threads as the runners of GitHub have cores.
+psalm_args: --threads=4
+# The Composer scripts of many projects need npm, a database or a kernel that boots. The plugin needs none of what they
+# build. A project with its own `before_install` repeats this, because it replaces the default.
+before_install: composer config --unset scripts
+
+groups:
+  default: Runs on every pull request that changes the plugin
+  # A project of `large` is in no other group, so that no rule of `paths` starts it.
+  large: Slow or large, on request and before a release
+  dbal: Queries, results and statements of DBAL, also as taint sinks
+  dbal-3: DBAL before 4
+  repositories: Repositories and entity managers
+  query: Query builders, query results and paginators of the ORM
+  collections: Collections, first() and last() after isEmpty()
+  metadata: Class metadata
+  orm-2: ORM before 3
+  no-symfony: Projects without the Symfony framework
+
+# A bare `/ecosystem-diff` and a local run without `--apps` add these for the changed files. Every matching line applies.
+paths:
+  "stubs/DBAL/*": dbal
+  "stubs/DBAL/before-4/*": dbal-3
+  "stubs/ORM/before-3/*": orm-2 metadata
+  "stubs/ClassMetadata.phpstub": metadata
+  "stubs/Entity*": repositories
+  "stubs/Object*": repositories
+  "stubs/Query*": query
+  "stubs/Expr.phpstub": query
+  "stubs/Paginator.phpstub": query
+  "stubs/*Collection*": collections
+  "stubs/ExpressionBuilder.phpstub": collections
+  "src/Provider/ReturnTypeProvider/Collection*": collections
+  # It chooses the stubs by the installed versions.
+  "src/Plugin.php": dbal-3 orm-2
+
+apps:
+  - name: phplist-core
+    repo: https://github.com/phpList/core
+    ref: "f97b6272a09e6f69842da786884715eb1eace2e7"
+    groups: [default, dbal, dbal-3, repositories, query]
+    # Psalm 7 cannot be installed next to PHPUnit 9 or 10. The project also has a dependency in a Git repository: without
+    # a token the API of GitHub soon refuses, and Composer then wants an SSH key. So it clones over https.
+    before_install: &without-phpunit-and-api >-
+      composer config use-github-api false &&
+      composer config --unset scripts &&
+      composer remove --dev --no-update phpunit/phpunit
+    why: "newsletter manager with ORM 3 on DBAL 3: the most sensitive to the stubs of repositories, and two SQL sinks"
+
+  - name: packagist
+    repo: https://github.com/composer/packagist
+    ref: "133d97770c8ea21f6927c87101cba74bdc275e21"
+    groups: [default, dbal, repositories, query]
+    why: "packagist.org on DBAL 4: getRepository(), repositories with type arguments, taint through columns of the database"
+
+  - name: kimai
+    repo: https://github.com/kimai/kimai
+    ref: "727e36739ac2fa0f29fae8ea41c86ef3d684a44b"
+    groups: [default, dbal-3, orm-2, repositories, query]
+    why: "time tracking on ORM 2 and DBAL 3: Query with type arguments, many conditions with andX() and orX()"
+
+  - name: gedmo
+    repo: https://github.com/doctrine-extensions/DoctrineExtensions
+    ref: "d331cfca2ef170407a4fc210e4715fafbc5a344a"
+    groups: [default, metadata, query]
+    before_install: composer config --unset scripts && composer remove --dev --no-update phpunit/phpunit
+    why: "extensions of Doctrine: more ClassMetadata than any other project but Doctrine itself"
+
+  - name: orm
+    repo: https://github.com/doctrine/orm
+    ref: "2153ccb10d3891fb2d8c25fab5c625b7621717bb"
+    groups: [default, collections, metadata, no-symfony]
+    why: "Doctrine ORM itself: classes that implement the stubbed interfaces, above all the collections, and LockMode"
+
+  - name: sulu
+    repo: https://github.com/sulu/sulu
+    ref: "b6fafa127429950708d426ed67805dda7e871a53"
+    groups: [default, collections, repositories, query]
+    # The bundles in which the stubs change an issue. All of src/ takes twice as long.
+    dirs:
+      - src/Sulu/Bundle/CategoryBundle
+      - src/Sulu/Bundle/ContactBundle
+      - src/Sulu/Bundle/MediaBundle
+      - src/Sulu/Bundle/SecurityBundle
+      - src/Sulu/Bundle/WebsiteBundle
+      - src/Sulu/Component/Persistence
+    why: "CMS: the only small project where first() after isEmpty() changes an issue"
+
+  - name: neos-flow
+    repo: https://github.com/neos/flow-development-collection
+    ref: "fe54c077e83591f311b67ba65f6456b3afc20710"
+    groups: [default, dbal, dbal-3, orm-2, metadata, no-symfony]
+    dirs: [Neos.Flow/Classes, Neos.Cache/Classes, Neos.Utility.ObjectHandling/Classes]
+    # Composer stops at a plugin that the project neither allows nor forbids.
+    before_install: >-
+      composer config --unset scripts &&
+      composer config --no-plugins allow-plugins.neos/composer-plugin false
+    why: "framework on ORM 2 and DBAL 3: the only project where the stub of ClassMetadataInfo changes an issue"
+
+  - name: omeka-s
+    repo: https://github.com/omeka/omeka-s
+    ref: "db98e5130d322add9503ea0ebb73690a88111d9b"
+    groups: [dbal-3, orm-2, repositories, query, no-symfony]
+    dirs: [application/src]
+    before_install: *without-phpunit-and-api
+    why: "web publishing on Laminas: the only project with DBAL 2"
+
+  - name: owncloud
+    repo: https://github.com/owncloud/core
+    ref: "5daa6cbec5421fea82bbee4d0c2671602bef113f"
+    groups: [dbal, dbal-3, no-symfony]
+    dirs: [lib]
+    # The tool expects vendor/. The autoloader of the tests needs PHPUnit.
+    before_install: >-
+      composer config use-github-api false &&
+      composer config --unset scripts &&
+      composer config --unset vendor-dir &&
+      composer config --unset autoload-dev &&
+      composer remove --dev --no-update phpunit/phpunit
+    why: "file server on DBAL 3 without the ORM: a class that extends Connection, and SQL sinks behind it"
+
+  - name: contao
+    repo: https://github.com/contao/contao
+    ref: "d37f13cebd3ef253ec9bc55dcc5df1d5bde456e1"
+    groups: [dbal]
+    dirs: ["*-bundle/src", loupe-bridge/src]
+    # With more threads, one MixedAssignment comes and goes.
+    psalm_args: --threads=1
+    why: "CMS that uses DBAL more than the ORM: Connection in a hundred files, taint that one query stores and another one reads"
+
+  - name: ec-cube
+    repo: https://github.com/EC-CUBE/ec-cube
+    ref: "4e32201fa8c762369d45a967f4c55f7f21c2f67a"
+    groups: [dbal, query]
+    dirs: [src/Eccube]
+    why: "shop: query builders in every repository, a SQL sink in an importer"
+
+  - name: ilios
+    repo: https://github.com/ilios/ilios
+    ref: "e667bcd4e3190aa6190d921511ae0560a708f0bb"
+    groups: [collections, query]
+    why: "curriculum management: the most sensitive to the stubs of collections, and the most ArrayCollection calls"
+
+  - name: mongodb-odm
+    repo: https://github.com/doctrine/mongodb-odm
+    ref: "c2d51bf01327a23d5c04a4e50bc86a83444071e7"
+    groups: [collections, metadata, no-symfony]
+    why: "a second implementation of the interfaces of Collections and Persistence, next to the ORM"
+
+  - name: shlink
+    repo: https://github.com/shlinkio/shlink
+    ref: "010f4595f4eaaab8a0fa387edb812eea989b00da"
+    groups: [query, no-symfony]
+    dirs: [module/Core/src, module/Rest/src, module/CLI/src]
+    why: "link shortener on Mezzio, ORM 3 next to Persistence 3. Small, so every new issue is easy to read"
+
+  - name: mbin
+    repo: https://github.com/MbinOrg/mbin
+    ref: "0ce0c0ac04a4e7e12025f3fe547601f33618ea36"
+    groups: [large]
+    # With more threads, InvalidClassConstantType comes and goes.
+    psalm_args: --threads=1
+    why: "fediverse aggregator: the most Statement::bindValue() and matching() calls"
+
+  - name: shopware
+    repo: https://github.com/shopware/shopware
+    ref: "dcc89771466485be5c57fabbd977d62873453062"
+    groups: [large]
+    before_install: >-
+      composer config --unset scripts &&
+      composer remove --no-update shopware/conflicts
+    why: "shop on DBAL 4 without the ORM: the most queries, more than 200 TaintedSql issues that only the plugin finds"

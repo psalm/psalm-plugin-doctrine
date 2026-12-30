@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<!--
+    The config of every project of the ecosystem diff, copied into its root.
+    A project with another layout sets `dirs` in apps.yml. Taint analysis and dead code analysis are on by default in Psalm 7.
+-->
+<psalm errorLevel="1" xmlns="https://getpsalm.org/schema/config">
+    <projectFiles allowMissingFiles="true">
+        <directory name="src" />
+        <ignoreFiles allowMissingFiles="true">
+            <directory name="vendor" />
+            <directory name="**/Tests" />
+            <directory name="**/tests" />
+        </ignoreFiles>
+    </projectFiles>
+    <!--
+        Psalm also enables its other bundled plugins for what composer.json requires (loadLibraryPlugins is on by default),
+        as it does for users. The Symfony plugin makes request input a taint source, so without it fewer SQL sinks and
+        database reads show a change. The Doctrine plugin is listed because the tool needs that. Psalm starts it once.
+    -->
+    <plugins>
+        <pluginClass class="Weirdan\DoctrinePsalmPlugin\Plugin" />
+    </plugins>
+</psalm>
